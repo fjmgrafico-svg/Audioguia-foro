@@ -3,271 +3,69 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Audioguía Interactiva: Foro Romano</title>
-  <!-- Mapa Leaflet -->
+  <title>Audioguía Roma: Foro, Coliseo y Santa María la Mayor</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { display: flex; flex-direction: column; height: 100vh; background: #1c1917; color: #f5f5f4; }
-    header { padding: 12px 16px; background: #292524; border-bottom: 1px solid #44403c; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    header h1 { font-size: 1.05rem; color: #f59e0b; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #111827;
+      color: #f9fafb;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    header {
+      background: #1f2937;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #374151;
+      z-index: 1000;
+    }
+    header h1 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #f3f4f6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .btn-gps {
-      background: #2563eb;
-      color: #ffffff;
+      background: #dc2626;
+      color: #fff;
       border: none;
-      padding: 8px 12px;
+      padding: 7px 12px;
       border-radius: 8px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
     }
-    .btn-gps.active { background: #16a34a; }
-    #map { flex: 1; width: 100%; z-index: 1; }
-    #player {
-      background: #292524;
-      border-top: 1px solid #44403c;
-      padding: 16px;
+    #map {
+      flex: 1;
+      width: 100%;
+      z-index: 1;
+    }
+    /* Etiquetas personalizadas en el mapa */
+    .marker-badge {
+      background: #2563eb;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
       display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 40vh;
-      overflow-y: auto;
+      align-items: center;
+      gap: 3px;
+      transform: translate(-50%, -100%);
     }
-    .track-header { display: flex; justify-content: space-between; align-items: center; }
-    .track-title { font-size: 1.05rem; font-weight: bold; color: #fbbf24; }
-    .track-duration { font-size: 0.8rem; color: #a8a29e; }
-    .track-text { font-size: 0.9rem; line-height: 1.45; color: #d6d3d1; }
-    .controls { display: flex; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
-    button.ctrl {
-      padding: 10px 16px;
-      border: none;
-      border-radius: 8px;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 0.9rem;
-      transition: opacity 0.2s;
-    }
-    button:hover { opacity: 0.9; }
-    .btn-play { background: #f59e0b; color: #1c1917; }
-    .btn-pause { background: #44403c; color: #f5f5f4; }
-    .btn-stop { background: #7f1d1d; color: #fee2e2; }
-    .status { font-size: 0.8rem; color: #34d399; }
-  </style>
-</head>
-<body>
-
-  <header>
-    <h1>🏛️ Audioguía: Foro Romano</h1>
-    <button class="btn-gps" id="gpsBtn" onclick="toggleGPS()">📍 Mi ubicación</button>
-  </header>
-
-  <div id="map"></div>
-
-  <div id="player">
-    <div class="track-header">
-      <div class="track-title" id="trackTitle">Selecciona una parada en el mapa</div>
-      <div class="track-duration" id="trackDuration"></div>
-    </div>
-    <p class="track-text" id="trackText">
-      Haz clic en cualquiera de los marcadores numerados del mapa para ver la descripción y reproducir la pista de audio en español.
-    </p>
-    <div class="controls">
-      <button class="ctrl btn-play" onclick="playAudio()">▶ Reproducir</button>
-      <button class="ctrl btn-pause" onclick="pauseAudio()">⏸ Pausar / Reanudar</button>
-      <button class="ctrl btn-stop" onclick="stopAudio()">⏹ Detener</button>
-    </div>
-    <div class="status" id="statusText"></div>
-  </div>
-
-  <script>
-    // Coordenadas reales y guiones de las pistas del Foro Romano
-    const paradas = [
-      {
-        id: 1,
-        nombre: "1. Arco de Tito",
-        coords: [41.8907, 12.4886],
-        duracion: "~1 min",
-        texto: "Estás frente al Arco de Tito, uno de los monumentos mejor conservados de la entrada oriental del Foro. Fue construido alrededor del año 81 después de Cristo por el emperador Domiciano para conmemorar las victorias de su hermano Tito en Judea. Si miras bajo la bóveda, verás el famoso relieve que muestra a los soldados romanos llevando el candelabro de siete brazos del Templo de Jerusalén."
-      },
-      {
-        id: 2,
-        nombre: "2. Templo de Antonino y Faustina",
-        coords: [41.8919, 12.4867],
-        duracion: "~1 min",
-        texto: "Este impresionante templo con grandes columnas de mármol verde fue construido en el año 141 por el emperador Antonino Pío en honor a su esposa Faustina. Años después, cuando él murió, el Senado también lo dedicó a su memoria. Lo más curioso es que en el siglo once se transformó en una iglesia cristiana, lo que lo salvó de ser desmontado para reutilizar sus piedras."
-      },
-      {
-        id: 3,
-        nombre: "3. Casa de las Vestales",
-        coords: [41.8913, 12.4862],
-        duracion: "~1 min",
-        texto: "Aquí vivían las vírgenes vestales, las sacerdotisas encargadas de mantener encendido día y noche el fuego sagrado de Roma en el cercano Templo de Vesta. Si el fuego se apagaba, se consideraba un mal presagio para el Imperio. A cambio de su voto de castidad durante treinta años, gozaban de enormes privilegios e independencia legal que casi ninguna otra mujer romana tenía."
-      },
-      {
-        id: 4,
-        nombre: "4. Templo de Julio César",
-        coords: [41.8919, 12.4854],
-        duracion: "~1 min",
-        texto: "En este lugar exacto fue incinerado el cuerpo de Julio César tras su asesinato en el año 44 antes de Cristo. Augusto ordenó construir un templo en su honor, convirtiéndolo en el primer gobernante romano deificado tras su muerte. Aún hoy, muchos visitantes dejan flores y monedas sobre el antiguo altar en su memoria."
-      },
-      {
-        id: 5,
-        nombre: "5. Curia Julia",
-        coords: [41.8929, 12.4853],
-        duracion: "~1 min",
-        texto: "Este edificio rectangular de ladrillo era la sede del Senado romano. Aunque su aspecto actual se debe a una reconstrucción del emperador Diocleciano y a haber sido convertida en iglesia durante siglos, entrar aquí es caminar sobre el mismo suelo de mármol donde se debatían las leyes que gobernaban todo el Mediterráneo."
-      },
-      {
-        id: 6,
-        nombre: "6. Arco de Septimio Severo",
-        coords: [41.8928, 12.4847],
-        duracion: "~1 min",
-        texto: "Al extremo noroeste del Foro se alza este monumental arco de triunfo de mármol blanco, levantado en el año 203 para celebrar las victorias militares del emperador Septimio Severo y sus hijos Caracalla y Geta. Si te fijas en la inscripción de arriba, verás que el nombre de Geta fue borrado después de que su propio hermano Caracalla lo asesinara para quedarse con el trono."
-      },
-      {
-        id: 7,
-        nombre: "7. Templo de Saturno",
-        coords: [41.8923, 12.4841],
-        duracion: "~1 min",
-        texto: "Las ocho columnas de granito que ves aquí pertenecen al Templo de Saturno, uno de los más antiguos de Roma. Además de su función religiosa, este edificio guardaba el tesoro estatal de la República. También era el epicentro de las Saturnales, la fiesta de diciembre en la que se intercambiaban regalos y se invertían temporalmente los papeles entre amos y esclavos."
-      }
-    ];
-
-    // Inicializar mapa centrado en el Foro Romano
-    const map = L.map('map').setView([41.8920, 12.4858], 17);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 20,
-      attribution: '© OpenStreetMap'
-    }).addTo(map);
-
-    let currentTrack = null;
-    const synth = window.speechSynthesis;
-
-    // Variables de geolocalización
-    let watchId = null;
-    let userMarker = null;
-    let userCircle = null;
-    let gpsActive = false;
-
-    // Añadir marcadores numerados al mapa
-    paradas.forEach(p => {
-      const marker = L.marker(p.coords).addTo(map);
-      marker.bindTooltip(p.nombre, { direction: 'top' });
-      marker.on('click', () => selectTrack(p));
-    });
-
-    function toggleGPS() {
-      const btn = document.getElementById('gpsBtn');
-      const status = document.getElementById('statusText');
-
-      if (!navigator.geolocation) {
-        alert("Tu navegador no soporta geolocalización.");
-        return;
-      }
-
-      if (!gpsActive) {
-        gpsActive = true;
-        btn.classList.add('active');
-        btn.textContent = "📍 GPS activo";
-        status.textContent = "Buscando tu ubicación...";
-
-        watchId = navigator.geolocation.watchPosition(
-          (pos) => {
-            const { latitude, longitude, accuracy } = pos.coords;
-            const latlng = [latitude, longitude];
-
-            if (!userMarker) {
-              userMarker = L.circleMarker(latlng, {
-                radius: 8,
-                fillColor: "#2563eb",
-                color: "#ffffff",
-                weight: 2,
-                opacity: 1,
-                fillOpacity: 1
-              }).addTo(map).bindPopup("Estás aquí");
-
-              userCircle = L.circle(latlng, {
-                radius: accuracy,
-                color: "#3b82f6",
-                fillColor: "#3b82f6",
-                fillOpacity: 0.15,
-                weight: 1
-              }).addTo(map);
-
-              map.setView(latlng, 18);
-            } else {
-              userMarker.setLatLng(latlng);
-              userCircle.setLatLng(latlng).setRadius(accuracy);
-            }
-            status.textContent = `GPS activo (precisión: ~${Math.round(accuracy)} m)`;
-          },
-          (err) => {
-            status.textContent = "Error de GPS: " + err.message;
-            stopGPS();
-          },
-          { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
-        );
-      } else {
-        stopGPS();
-      }
-    }
-
-    function stopGPS() {
-      if (watchId !== null) {
-        navigator.geolocation.clearWatch(watchId);
-        watchId = null;
-      }
-      gpsActive = false;
-      const btn = document.getElementById('gpsBtn');
-      btn.classList.remove('active');
-      btn.textContent = "📍 Mi ubicación";
-      document.getElementById('statusText').textContent = "GPS desactivado.";
-    }
-
-    function selectTrack(parada) {
-      stopAudio();
-      currentTrack = parada;
-      document.getElementById('trackTitle').textContent = parada.nombre;
-      document.getElementById('trackDuration').textContent = parada.duracion;
-      document.getElementById('trackText').textContent = parada.texto;
-      document.getElementById('statusText').textContent = "Listo para reproducir.";
-      map.panTo(parada.coords);
-    }
-
-    function playAudio() {
-      if (!currentTrack) {
-        alert("Primero pulsa un marcador en el mapa.");
-        return;
-      }
-      stopAudio();
-      const utterance = new SpeechSynthesisUtterance(currentTrack.texto);
-      utterance.lang = 'es-ES';
-      utterance.rate = 0.98;
-      utterance.onstart = () => {
-        document.getElementById('statusText').textContent = "🔊 Reproduciendo audio...";
-      };
-      utterance.onend = () => {
-        document.getElementById('statusText').textContent = "✅ Pista finalizada.";
-      };
-      synth.speak(utterance);
-    }
-
-    function pauseAudio() {
-      if (synth.speaking && !synth.paused) {
-        synth.pause();
-        document.getElementById('statusText').textContent = "⏸ En pausa.";
-      } else if (synth.paused) {
-        synth.resume();
-        document.getElementById('statusText').textContent = "🔊 Reproduciendo audio...";
-      }
-    }
-
-    function stopAudio() {
-      synth.cancel();
-      document.getElementById('statusText').textContent = "";
-    }
-  </script>
-</body>
-</html>
+    .marker-badge.coliseo { background: #b45309; }
+    .marker-badge.basilica { background: #7c3aed; }
+    .marker-badge.intro { background:
