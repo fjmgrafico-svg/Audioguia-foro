@@ -68,4 +68,396 @@
     }
     .marker-badge.coliseo { background: #b45309; }
     .marker-badge.basilica { background: #7c3aed; }
-    .marker-badge.intro { background:
+    .marker-badge.intro { background: #059669; }
+    .marker-badge.active {
+      background: #ef4444;
+      transform: translate(-50%, -115%) scale(1.1);
+      z-index: 999 !important;
+    }
+
+    #player {
+      background: #1f2937;
+      border-top: 1px solid #374151;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 44vh;
+      overflow-y: auto;
+      z-index: 1000;
+    }
+    .track-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .track-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+    .track-zone {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #374151;
+      color: #e5e7eb;
+      white-space: nowrap;
+    }
+    .track-desc {
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: #d1d5db;
+      max-height: 110px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .controls button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+    }
+    .btn-play { background: #16a34a; }
+    .btn-pause { background: #d97706; }
+    .btn-stop { background: #dc2626; }
+    .btn-nav { background: #374151; }
+    .status {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      margin-left: auto;
+    }
+    select#stopSelect {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #111827;
+      color: #f9fafb;
+      border: 1px solid #4b5563;
+      font-size: 0.84rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Audioguía: Roma Imperial</h1>
+    <button class="btn-gps" onclick="locateUser()">Mi ubicación</button>
+  </header>
+
+  <div id="map"></div>
+
+  <div id="player">
+    <select id="stopSelect" onchange="selectStop(Number(this.value))"></select>
+
+    <div class="track-header">
+      <div class="track-title" id="trackTitle">Selecciona una parada</div>
+      <div class="track-zone" id="trackZone">Ruta</div>
+    </div>
+
+    <div class="track-desc" id="trackDesc">
+      Toca cualquier marcador del mapa o elige una parada en el desplegable superior para escuchar la explicación completa en español.
+    </div>
+
+    <div class="controls">
+      <button class="btn-nav" onclick="prevStop()">◀</button>
+      <button class="btn-play" onclick="playAudio()">▶ Reproducir</button>
+      <button class="btn-pause" onclick="pauseAudio()">⏸ Pausa</button>
+      <button class="btn-stop" onclick="stopAudio()">⏹ Parar</button>
+      <button class="btn-nav" onclick="nextStop()">▶</button>
+      <span class="status" id="statusText">Listo</span>
+    </div>
+  </div>
+
+  <script>
+    const stops = [
+      {
+        id: 0,
+        badge: "Audio 0",
+        title: "Audio 0 · Introducción al Foro Romano",
+        zone: "Foro Romano",
+        type: "intro",
+        coords: [41.8913, 12.4878],
+        text: "Bienvenido al corazón político, religioso y comercial de la Antigua Roma. Antes de adentrarnos en la primera parada, detengámonos un instante para comprender qué significó exactamente este valle pantanoso transformado en el centro del mundo conocido. Durante más de mil años, el Foro Romano fue el equivalente moderno a la plaza principal, el parlamento, los tribunales, el distrito financiero y la catedral de una ciudad, todo reunido en un mismo espacio. Aquí se decidía el destino de provincias que abarcaban desde Britania hasta Mesopotamia, se celebraban los triunfos de los generales victoriosos y se realizaban los funerales de los emperadores. Pero, ¿cómo es posible que hoy podamos caminar entre estas ruinas? Tras la caída del Imperio Romano de Occidente en el siglo cinco, el Foro perdió su función administrativa y cayó en el olvido. Durante la Edad Media, las inundaciones del río Tíber y los escombros fueron sepultando los monumentos bajo varios metros de tierra. Irónicamente, ese abandono y la conversión de varios templos en iglesias cristianas —como el caso de la Curia o el Templo de Antonino y Faustina— fueron los que salvaron muchas estructuras de ser completamente demolidas. Durante siglos, el lugar fue conocido simplemente como Campo Vaccino, el campo de las vacas, donde pastaba el ganado. No fue hasta el siglo dieciocho y especialmente el diecinueve cuando comenzaron las excavaciones arqueológicas sistemáticas que devolvieron a la luz esta cápsula del tiempo."
+      },
+      {
+        id: 1,
+        badge: "Audio 1",
+        title: "Audio 1 · Arco de Tito",
+        zone: "Foro Romano",
+        type: "foro",
+        coords: [41.8907, 12.4886],
+        text: "Comenzamos nuestro recorrido junto al Arco de Tito, situado en la parte alta de la Vía Sacra. Este arco de un solo vano fue erigido alrededor del año ochenta y uno después de Cristo por el emperador Domiciano en honor a su hermano mayor, Tito, y a su padre, Vespasiano, tras la victoria romana sobre la rebelión judía en el año setenta. Este monumento es fundamental en la historia del arte porque sirvió de modelo para casi todos los arcos de triunfo posteriores en el mundo occidental, incluido el Arco de Triunfo de París. Si observas en el interior de la bóveda, verás dos de los relieves más famosos de la antigüedad. En uno de ellos aparece Tito en su cuadriga triunfal coronado por la diosa Victoria. En el relieve opuesto, los soldados romanos desfilan llevando el botín saqueado del Templo de Jerusalén, donde destaca con absoluta claridad el candelabro de siete brazos, la menorá. Este relieve ha sido durante casi dos milenios un testimonio visual de enorme valor histórico y simbólico. También en la parte central del techo podrás distinguir una pequeña escena que representa la apoteosis de Tito, es decir, su elevación al rango de dios siendo llevado al cielo por un águila. Durante la Edad Media, este arco sobrevivió gracias a que la poderosa familia Frangipani lo integró dentro de una de sus fortalezas defensivas, y más tarde fue restaurado a principios del siglo diecinueve por Giuseppe Valadier, quien completó las partes exteriores con travertino más claro para diferenciar la obra original de la reconstrucción."
+      },
+      {
+        id: 2,
+        badge: "Audio 2",
+        title: "Audio 2 · Basílica de Majencio",
+        zone: "Foro Romano",
+        type: "foro",
+        coords: [41.8915, 12.4882],
+        text: "Avanzando por la Vía Sacra, a tu derecha se alzan los monumentales restos de la Basílica de Majencio, también conocida como Basílica de Constantino. Es importante recordar que en la Antigua Roma una basílica no era una iglesia, sino un gran edificio público destinado a la administración de justicia, los negocios y las reuniones cívicas. Comenzada por el emperador Majencio a principios del siglo cuatro y concluida por su rival Constantino tras derrotarlo en la famosa batalla del Puente Milvio, esta es la construcción más colosal de todo el Foro. Lo que hoy ves en pie es únicamente el ala norte, es decir, apenas un tercio de su tamaño original, pero aun así sus tres enormes bóvedas de cañón decoradas con casetones octogonales te permiten imaginar la escala vertiginosa de su diseño. En el ábside occidental se encontraba una estatua colosal del emperador Constantino de unos doce metros de altura, cuyos fragmentos de mármol —como su gigantesca cabeza, mano y pie— se conservan hoy en el patio de los Museos Capitolinos. La técnica constructiva empleada aquí, basada en hormigón romano revestido de ladrillo y grandes arcos para liberar el espacio interior, demostró un dominio absoluto de la ingeniería e influyó siglos después en el diseño de la propia Basílica de San Pedro en el Vaticano durante el Renacimiento."
+      },
+      {
+        id: 3,
+        badge: "Audio 3",
+        title: "Audio 3 · Templo de Antonino y Faustina",
+        zone: "Foro Romano",
+        type: "foro",
+        coords: [41.8920, 12.4867],
+        text: "Justo frente a ti se levanta uno de los edificios mejor conservados del Foro: el Templo de Antonino y Faustina. Fue construido en el año ciento cuarenta y uno después de Cristo por el emperador Antonino Pío en memoria de su difunta esposa, Faustina la Mayor, y tras la muerte del propio emperador, el Senado decidió dedicarlo también a él. Fíjate en su fachada con seis imponentes columnas corintias monolíticas de mármol verde cipolino de diecisiete metros de altura. En la parte superior del friso se conservan magníficos relieves de grifos y candelabros. El motivo por el cual este templo se mantiene casi intacto es su transformación en la iglesia de San Lorenzo in Miranda en el siglo siete u ocho. Si levantas la vista hacia los surcos diagonales visibles en la parte superior de las columnas, existe una leyenda muy curiosa: se dice que fueron marcas hechas con cuerdas por los trabajadores medievales que intentaron derribar las columnas para reutilizar el mármol, pero la solidez de la estructura resistió el intento. También puedes notar la gran altura de la puerta principal respecto al nivel actual del suelo: durante siglos la tierra estuvo tan alta que la gente entraba a la iglesia directamente a esa altura, sin escalinata."
+      },
+      {
+        id: 4,
+        badge: "Audio 4",
+        title: "Audio 4 · Casa de las Vestales y Templo de Vesta",
+        zone: "Foro Romano",
+        type: "foro",
+        coords: [41.8919, 12.4862],
+        text: "Desviándote ligeramente hacia la izquierda entras en un espacio mucho más íntimo y sereno: el complejo de Vesta, diosa del hogar y de la llama eterna de Roma. El pequeño templo circular, parcialmente reconstruido en los años treinta, albergaba el fuego sagrado que nunca debía apagarse, pues los romanos creían que si la llama moría, el destino de la ciudad peligraba. Junto al templo se extiende la Casa de las Vestales, la lujosa residencia de las seis sacerdotisas elegidas en su niñez entre las familias patricias más nobles. Las vestales hacían voto de castidad durante treinta años y gozaban de privilegios extraordinarios que ninguna otra mujer en Roma poseía: podían administrar sus propias propiedades, testar libremente, viajar en carro dentro de la ciudad y sentarse en las primeras filas del Coliseo. Además, tenían la custodia de los testamentos de los ciudadanos más importantes, incluidos los de Julio César y Augusto. El gran patio rectangular estaba rodeado de pórticos con estanques y decorado con estatuas de las Vestales Máximas, muchas de las cuales aún se conservan en su lugar original."
+      },
+      {
+        id: 5,
+        badge: "Audio 5",
+        title: "Audio 5 · Templo de Julio César",
+        zone: "Foro Romano",
+        type: "foro",
+        coords: [41.8920, 12.4857],
+        text: "Avanzando hacia el centro de la gran plaza del Foro encontrarás unos restos cubiertos por un pequeño techo protector moderno: es el Templo del Divino Julio, consagrado en el año veintinueve antes de Cristo por Augusto. Este templo se levantó exactamente en el lugar donde fue incinerado el cuerpo de Julio César en marzo del año cuarenta y cuatro antes de Cristo, apenas dos días después de su asesinato. Durante su funeral, Marco Antonio pronunció un apasionado discurso que encendió el ánimo del pueblo romano; la multitud improvisó una pira funeraria con los bancos de madera de la plaza y arrojó allí joyas, armas y ropas. Julio César fue el primer ciudadano romano de la historia en ser deificado por el Senado después de su muerte. Si miras en la parte frontal del podio, verás un pequeño nicho semicircular que encierra un altar redondo: hoy en día muchos visitantes todavía dejan flores, monedas o cartas en recuerdo del famoso dictador romano."
+      },
+      {
+        id: 6,
+        badge: "Audio 6",
+        title: "Audio 6 · Basílica Emilia",
+        zone: "Foro Romano",
+        type: "foro",
+        coords: [41.8926, 12.4859],
+        text: "En el lado norte de la plaza se extienden las ruinas de la Basílica Emilia, un edificio cuya historia refleja perfectamente la vida comercial y el drama final de la antigua Roma. Construida originalmente en el año ciento setenta y nueve antes de Cristo y restaurada varias veces durante el Imperio, contaba con una larga galería frontal repleta de pequeñas tiendas y oficinas de banqueros y cambistas. Si observas con atención los fragmentos de mármol del pavimento en la zona central, verás unas manchas oscuras y verdosas incrustadas en la piedra. No son manchas de humedad: son monedas de bronce fundidas durante el terrible saqueo de Roma llevado a cabo por los visigodos de Alarico en el año cuatrocientos diez después de Cristo. Cuando el incendio devoró el techo de madera de la basílica, el calor derritió las monedas sobre el suelo de mármol, dejándonos una huella física directa de aquel día histórico."
+      },
+      {
+        id: 7,
+        badge: "Audio 7",
+        title: "Audio 7 · Curia Julia",
+        zone: "Foro Romano",
+        type: "foro",
+        coords: [41.8929, 12.4852],
+        text: "Justo al lado de la Basílica Emilia se levanta el sobrio edificio de ladrillo de la Curia Julia, que fue la sede oficial del Senado Romano. Iniciada por Julio César y terminada por Augusto, esta sala era el verdadero centro de poder durante la República y el inicio del Imperio. En su interior, los senadores —unos trescientos en su mayoría— se sentaban en tres hileras de gradas de mármol enfrentadas a ambos lados de la sala, mientras el cónsul o el emperador presidía la sesión desde el fondo. Al igual que el Templo de Antonino y Faustina, la Curia sobrevivió gracias a que en el siglo siete fue convertida en la iglesia de Sant’Adriano al Foro. En los años treinta fue restaurada para devolverle su aspecto original de la época de Diocleciano. Aunque sus puertas de bronce actuales son réplicas, las originales se trasladaron en el siglo diecisiete para decorar la entrada principal de la Basílica de San Juan de Letrán, donde todavía puedes admirarlas."
+      },
+      {
+        id: 8,
+        badge: "Audio 8",
+        title: "Audio 8 · Rostra y Arco de Septimio Severo",
+        zone: "Foro Romano",
+        type: "foro",
+        coords: [41.8927, 12.4847],
+        text: "En el extremo occidental de la plaza te encuentras con dos hitos esenciales de la vida política romana: la plataforma de los Rostra y el Arco de Septimio Severo. Los Rostra eran la tribuna desde la que los oradores y políticos se dirigían a la multitud. Su nombre proviene de los espolones de bronce arrancados a las naves enemigas derrotadas en la batalla naval de Anzio y clavados en el frente de la tribuna como trofeo. Desde aquí pronunciaron sus discursos figuras célebres como Cicerón y Marco Antonio. Justo detrás se eleva el imponente Arco de Septimio Severo, inaugurado en el año doscientos tres después de Cristo para celebrar las victorias sobre el Imperio Parto en el actual Irak e Irán. Con sus tres grandes arcos de mármol blanco, es uno de los arcos de triunfo mejor conservados de Roma y ofrece detallados relieves narrativos que funcionan como una auténtica crónica de guerra esculpida en piedra."
+      },
+      {
+        id: 9,
+        badge: "Audio 9",
+        title: "Audio 9 · Templo de Saturno y Tabularium",
+        zone: "Foro Romano",
+        type: "foro",
+        coords: [41.8924, 12.4843],
+        text: "Cerramos la visita al Foro frente a las ocho columnas de granito del Templo de Saturno, uno de los santuarios más antiguos de Roma. Además de su función religiosa, este templo tenía una importancia vital para el Estado: sus sótanos albergaban el Aerarium, el tesoro público de Roma, donde se guardaban el oro, la plata y los documentos financieros. En diciembre se celebraban aquí las Saturnales, una festividad en la que se intercambiaban regalos y las normas sociales se invertían temporalmente, precursora de muchas costumbres navideñas actuales. Detrás del templo, cerrando la ladera de la colina del Capitolio, se alza el Tabularium, el antiguo Archivo Estatal de Roma. Sus robustos arcos de piedra sirven hoy de base al Ayuntamiento moderno de la ciudad y enmarcan una de las vistas panorámicas más icónicas del mundo antiguo."
+      },
+      {
+        id: 10,
+        badge: "Audio 10",
+        title: "Audio 10 · Coliseo: Exterior y Arquitectura",
+        zone: "Coliseo",
+        type: "coliseo",
+        coords: [41.8902, 12.4922],
+        text: "Nos trasladamos ahora al monumento más icónico de Roma: el Anfiteatro Flavio, universalmente conocido como el Coliseo. Comenzado por el emperador Vespasiano en el año setenta y dos e inaugurado por su hijo Tito en el año ochenta, fue construido en apenas ocho años utilizando alrededor de cien mil metros cúbicos de piedra travertino. Su apodo popular no proviene de su tamaño, sino de la gigantesca estatua de bronce de Nerón, el Coloso, que se levantaba justo a su lado. Fíjate en la superposición clásica de sus tres pisos de arcos: el nivel inferior presenta columnas de estilo toscano, el segundo de estilo jónico y el tercero de estilo corintio. Esta estructura permitía el acceso rápido de entre cincuenta mil y setenta mil espectadores a través de setenta y seis entradas numeradas, de forma que el estadio entero podía evacuarse en menos de quince minutos, un hito de la ingeniería que todavía inspira a los estadios deportivos modernos."
+      },
+      {
+        id: 11,
+        badge: "Audio 11",
+        title: "Audio 11 · Coliseo: La Arena y los Gladiadores",
+        zone: "Coliseo",
+        type: "coliseo",
+        coords: [41.8903, 12.4925],
+        text: "Al asomarte al interior del Coliseo, lo primero que llama la atención es el espacio elíptico central: la Arena. Su nombre proviene literalmente del latín 'harena', la fina capa de arena que cubría el entarimado de madera para absorber la sangre de los combates y evitar que los luchadores resbalaran. Los juegos seguían un guión muy preciso durante todo el día: por la mañana tenían lugar las venationes, cacerías y combates con animales exóticos traídos de África y Asia, como leones, elefantes o rinocerontes; al mediodía se ejecutaban sentencias públicas; y por la tarde llegaba el plato fuerte: los combates de gladiadores. Contrariamente a la imagen que suele mostrar el cine, la mayoría de los combates no terminaban en la muerte del vencido. Entrenar y mantener a un gladiador resultaba extremadamente caro para su dueño, por lo que el árbitro intervenía cuando un combatiente se rendía y era el emperador, influido por el clamor de las gradas, quien decidía si perdonarle la vida o no."
+      },
+      {
+        id: 12,
+        badge: "Audio 12",
+        title: "Audio 12 · Coliseo: Los Hipogeos",
+        zone: "Coliseo",
+        type: "coliseo",
+        coords: [41.8900, 12.4920],
+        text: "Bajo el suelo de la arena se extendía un laberinto subterráneo de dos pisos conocido como el hipogeo, que hoy podemos ver al descubierto porque desapareció gran parte de la plataforma de madera. Este espacio era el verdadero escenario oculto del espectáculo. En sus estrechos pasillos mal iluminados y llenos de humedad trabajaban cientos de esclavos, operadores y tramoyistas. Había jaulas para las fieras, almacenes para los decorados y un impresionante sistema de poleas, contrapesos y ascensores manuales que permitían elevar repentinamente animales salvajes, gladiadores o escenografías completas —como árboles o rocas— directamente al centro de la arena mediante trampillas ocultas. Era la máxima expresión de los efectos especiales en la antigüedad."
+      },
+      {
+        id: 13,
+        badge: "Audio 13",
+        title: "Audio 13 · Coliseo: La Cávea y el Público",
+        zone: "Coliseo",
+        type: "coliseo",
+        coords: [41.8905, 12.4921],
+        text: "Observa las gradas inclinadas que rodean el anfiteatro, llamadas cávea. Aquí la sociedad romana se reflejaba con una jerarquía social milimétrica. En el podio inferior, protegido por una alta barrera y con asientos de mármol, se sentaban el emperador, su familia, los senadores y las sacerdotisas vestales. En las gradas intermedias tomaban asiento los caballeros y los ciudadanos romanos adinerados, divididos según su rango. En los niveles superiores, más alejados de la acción y con asientos de madera, se situaban la plebe más humilde y las mujeres. Todo el público estaba protegido del implacable sol romano gracias al velarium, un inmenso toldo retráctil de lino manejado por un destacamento especial de marineros de la flota imperial acuartelados cerca del estadio."
+      },
+      {
+        id: 14,
+        badge: "Audio 14",
+        title: "Audio 14 · Basílica de Santa María la Mayor",
+        zone: "Basílica Papal",
+        type: "basilica",
+        coords: [41.8976, 12.4985],
+        text: "Concluimos esta audioguía en la Basílica de Santa María la Mayor, situada en la cima de la colina del Esquilino. Es una de las cuatro basílicas papales mayores de Roma y la única que ha conservado su estructura paleocristiana original desde el siglo cinco después de Cristo. Según la tradición católica, en agosto del año trescientos cincuenta y ocho cayó una milagrosa nevada en pleno verano que dibujó en el suelo la planta exacta donde debía levantarse este templo dedicado a la Virgen María. En su majestuoso interior destacan las cuarenta columnas de mármol, el techo artesonado dorado —cuenta la leyenda que fue recubierto con el primer oro traído de América por Cristóbal Colón— y los extraordinarios mosaicos bizantinos y paleocristianos del arco triunfal y la nave central. Además, esta basílica guarda una relación muy especial con el pontificado reciente, ya que aquí reposa el Papa Francisco. Fiel a su devoción mariana, el pontífice eligió ser enterrado en un lugar sencillo dentro de esta basílica, cerca de la Capilla Paulina donde se venera el icono de la Salus Populi Romani, la protectora del pueblo romano, ante el cual acudía a rezar antes y después de cada viaje apostólico."
+      }
+    ];
+
+    const map = L.map('map').setView([41.8918, 12.4875], 16);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    const markers = {};
+    let currentIndex = 0;
+    const synth = window.speechSynthesis;
+    let utterance = null;
+    let userMarker = null;
+    let userCircle = null;
+
+    const selectEl = document.getElementById('stopSelect');
+
+    stops.forEach((stop, idx) => {
+      // Añadir al selector
+      const opt = document.createElement('option');
+      opt.value = idx;
+      opt.textContent = stop.title;
+      selectEl.appendChild(opt);
+
+      // Crear marcador con etiqueta numerada
+      const typeClass = stop.type === 'coliseo' ? 'coliseo' :
+                        stop.type === 'basilica' ? 'basilica' :
+                        stop.type === 'intro' ? 'intro' : '';
+
+      const icon = L.divIcon({
+        className: 'custom-div-icon',
+        html: `<div class="marker-badge ${typeClass}" id="badge-${idx}">📍 ${stop.badge}</div>`,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+
+      const marker = L.marker(stop.coords, { icon }).addTo(map);
+      marker.on('click', () => selectStop(idx, true));
+      markers[idx] = marker;
+    });
+
+    function selectStop(idx, centerMap = true) {
+      stopAudio();
+      currentIndex = idx;
+      const stop = stops[idx];
+
+      selectEl.value = idx;
+      document.getElementById('trackTitle').textContent = stop.title;
+      document.getElementById('trackZone').textContent = stop.zone;
+      document.getElementById('trackDesc').textContent = stop.text;
+
+      // Resaltar marcador activo
+      stops.forEach((_, i) => {
+        const el = document.getElementById(`badge-${i}`);
+        if (el) el.classList.toggle('active', i === idx);
+      });
+
+      if (centerMap) {
+        map.setView(stop.coords, stop.type === 'basilica' ? 16 : 17, { animate: true });
+      }
+    }
+
+    function playAudio() {
+      if (synth.paused && utterance) {
+        synth.resume();
+        document.getElementById('statusText').textContent = 'Reproduciendo...';
+        return;
+      }
+      stopAudio();
+      const stop = stops[currentIndex];
+      utterance = new SpeechSynthesisUtterance(stop.text);
+      utterance.lang = 'es-ES';
+      utterance.rate = 0.98;
+      utterance.onstart = () => {
+        document.getElementById('statusText').textContent = 'Reproduciendo...';
+      };
+      utterance.onend = () => {
+        document.getElementById('statusText').textContent = 'Finalizado';
+      };
+      synth.speak(utterance);
+    }
+
+    function pauseAudio() {
+      if (synth.speaking && !synth.paused) {
+        synth.pause();
+        document.getElementById('statusText').textContent = 'Pausado';
+      } else if (synth.paused) {
+        synth.resume();
+        document.getElementById('statusText').textContent = 'Reproduciendo...';
+      }
+    }
+
+    function stopAudio() {
+      synth.cancel();
+      document.getElementById('statusText').textContent = 'Listo';
+    }
+
+    function prevStop() {
+      const idx = currentIndex > 0 ? currentIndex - 1 : stops.length - 1;
+      selectStop(idx, true);
+    }
+
+    function nextStop() {
+      const idx = currentIndex < stops.length - 1 ? currentIndex + 1 : 0;
+      selectStop(idx, true);
+    }
+
+    function locateUser() {
+      if (!navigator.geolocation) {
+        alert('Tu navegador no soporta geolocalización.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const latlng = [pos.coords.latitude, pos.coords.longitude];
+          if (!userMarker) {
+            userMarker = L.circleMarker(latlng, {
+              radius: 7,
+              color: '#ffffff',
+              weight: 2,
+              fillColor: '#2563eb',
+              fillOpacity: 1
+            }).addTo(map).bindPopup('Tu ubicación');
+            userCircle = L.circle(latlng, {
+              radius: pos.coords.accuracy,
+              color: '#3b82f6',
+              fillOpacity: 0.15
+            }).addTo(map);
+          } else {
+            userMarker.setLatLng(latlng);
+            userCircle.setLatLng(latlng);
+            userCircle.setRadius(pos.coords.accuracy);
+          }
+          map.setView(latlng, 17);
+        },
+        () => alert('No se pudo obtener tu ubicación. Revisa los permisos del navegador.')
+      );
+    }
+
+    // Cargar parada inicial (Audio 0)
+    selectStop(0, false);
+  </script>
+</body>
+</html>
